@@ -6,11 +6,10 @@ const { body } = require("express-validator");
 
 const validateUser = [
   body("name")
-    .not()
-    .isEmpty()
-    .withMessage("Name is Required")
+    .notEmpty()
+    .withMessage("Name is required")
     .isLength({ min: 3 })
-    .withMessage("User Name should be at least 3 Characters length"),
+    .withMessage("Name should be at least 3 characters long"),
   body("email").isEmail().withMessage("Enter a valid email address"),
   body("password")
     .isLength({ min: 8 })
@@ -21,6 +20,10 @@ const validateUser = [
     ),
 ];
 
-router.get("/register", validateUser, authController.registerUser);
-router.get("/login", authController.login);
+router.post("/signUp", validateUser, authController.registerUser);
+router.post("/login", authController.login);
+router.post("/forgotPassword", authController.forgotPassword);
+router.post("/verifyToken", authController.verifyToken);
+router.post("/verifyOtp", authController.verifyOtp);
+router.post("/resetPassword", authController.resetPassword);
 module.exports = router;

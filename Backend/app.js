@@ -1,18 +1,33 @@
-require("dotenv").config();
 const express = require("express");
 const app = express();
-const authenticationRouter = require("./routers/auth.router.js");
-const port = process.env.PORT || 3000;
-// connect the database
-require("./config/db.js");
+
+// middleware
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
+const dotenv = require("dotenv");
+dotenv.config();
+
+const cors = require("cors");
+app.use(cors());
+const authenticationRouter = require("./routers/auth.router.js");
+const bookRouter = require("./routers/book.router.js");
+const connectDB = require("./config/db.js");
+
+const port = process.env.PORT || 3000;
+
+// connect to database
+connectDB();
+
+// routes
 app.use("/api/auth", authenticationRouter);
+app.use("/api/book", bookRouter);
 
 app.get("/", (req, res) => {
-  res.send("Book Recomendation Mobile App Home ");
+  res.send("Book Recommendation Mobile App Home");
 });
+
 app.listen(port, () => {
-  console.log(`app is running on http://localhost:${port}`);
+  console.log(`App is running on http://localhost:${port}`);
 });

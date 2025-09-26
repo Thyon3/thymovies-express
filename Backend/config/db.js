@@ -1,11 +1,20 @@
 const mongoose = require("mongoose");
+const dotenv = require("dotenv");
 
-mongoose
-  .connect(process.env.MONGOOSE_CONNECTIN_STRING)
-  .then(() => {
-    console.log("database connected");
-  })
-  .catch((error) => {
-    console.error(error);
-  });
-module.exports = mongoose;
+dotenv.config();
+
+const connectDB = async () => {
+  try {
+    console.log("Connecting to MongoDB...");
+    await mongoose.connect(process.env.MONGO_URI, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+    console.log("MongoDB Connected ✅");
+  } catch (error) {
+    console.error("MongoDB connection error ❌:", error.message);
+    process.exit(1);
+  }
+};
+
+module.exports = connectDB;

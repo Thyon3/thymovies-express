@@ -22,12 +22,24 @@ const userSchema = mongoose.Schema(
       type: String,
       default: "",
     },
+    token: {
+      type: String,
+      requried: false,
+    },
+    resetPasswordOtp: {
+      type: Number,
+      required: false,
+    },
+    resetPasswordOtpExpires: {
+      type: Date,
+      required: false,
+    },
   },
   { timestamps: true }
 );
 
 userSchema.methods.comparePasswod = async function (userPassword) {
-  return await bcrypt.compareSync(userPassword, this.hashPassword);
+  return bcrypt.compareSync(userPassword, this.hashPassword);
 };
 
 const User = mongoose.model("User", userSchema);
