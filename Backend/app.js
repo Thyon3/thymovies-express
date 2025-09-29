@@ -13,6 +13,7 @@ const cors = require("cors");
 app.use(cors());
 const authenticationRouter = require("./routers/auth.router.js");
 const bookRouter = require("./routers/book.router.js");
+const commentsRouter = require("./routers/comments.router.js");
 const connectDB = require("./config/db.js");
 
 const port = process.env.PORT || 3000;
@@ -23,7 +24,7 @@ connectDB();
 // routes
 app.use("/api/auth", authenticationRouter);
 app.use("/api/book", bookRouter);
-
+app.use("/api/", commentsRouter);
 app.get("/", (req, res) => {
   res.send("Book Recommendation Mobile App Home");
 });

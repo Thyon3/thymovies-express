@@ -1,8 +1,33 @@
-const express = requrie("express");
-const router = express.router();
+const express = require("express");
+const router = express.Router();
 
-const authenticationMiddleware = require('../middlware/authentication.middleware');  
-const commentsController = 
+const authenticationMiddleware = require("../middlware/authentication.middleware");
+const commentsController = require("../controllers/comments.controller");
 // comments routers
 
-router.post("/book/:bookId/comment",authenticationMiddleware.protectRoute, ), ;
+router.post(
+  "/book/:bookId/comment",
+  authenticationMiddleware.protectRoute,
+  commentsController.writeComment
+);
+router.get(
+  "/book/:bookId/comment",
+  authenticationMiddleware.protectRoute,
+  commentsController.getComments
+);
+router.post(
+  "/comment/:id/like",
+  authenticationMiddleware.protectRoute,
+  commentsController.likeOrUnlikeComment
+);
+router.delete(
+  "/comment/:id/",
+  authenticationMiddleware.protectRoute,
+  commentsController.deleteYourComment
+);
+router.put(
+  "/comment/:id",
+  authenticationMiddleware.protectRoute,
+  commentsController.updateYourComment
+);
+module.exports = router;

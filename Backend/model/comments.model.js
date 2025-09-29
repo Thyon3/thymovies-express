@@ -8,7 +8,7 @@ const commentsSchema = mongoose.Schema(
         required: false,
       },
     ],
-    commentText: {
+    content: {
       type: String,
       required: true,
     },
@@ -22,7 +22,12 @@ const commentsSchema = mongoose.Schema(
       required: true,
       ref: "Book",
     },
-    replies: [{ type: mongoose.Types.ObjectId, ref: "Comment" }],
+    // parent id
+    parentId: {
+      type: mongoose.Types.ObjectId,
+      ref: "Comments",
+      required: false,
+    },
   },
   { timestamps: true }
 );
