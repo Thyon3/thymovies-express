@@ -20,7 +20,7 @@ const userSchema = mongoose.Schema(
     },
     profileImage: {
       type: String,
-      default: "",
+      default: "https://static.icons8.com/make/static/images/profile-picture-maker/profile-picture-maker-8c1a77.webp",
     },
     token: {
       type: String,

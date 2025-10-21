@@ -2,6 +2,7 @@ const cloudinary = require("../config/cloudinary");
 const book = require("../model/book.model");
 const bookModel = require("../model/book.model");
 const userModel = require("../model/user.model");
+const { getIO } = require("../sockets/socket");
 
 const streamUpload = (fileBuffer) => {
   return new Promise((resolve, reject) => {
@@ -15,6 +16,73 @@ const streamUpload = (fileBuffer) => {
     stream.end(fileBuffer); // send file buffer into stream
   });
 };
+
+exports.getLikes = async (req, res)=>{
+  try{
+    const bookId = req.params.bookId; 
+    const userId = req.user._id; 
+    
+    const book = await bookModel.findById(bookId); 
+    if(!book){
+      return res.status(404).json({
+        message:'Book is not found'
+      }); 
+    }
+    const isLiked = book.likes.includes(userId); 
+    const likesCount = book.likes.length; 
+    return res.json({isLiked, likesCount}); 
+  }catch(error){
+    return res.status(500).json({
+      message:error.message, 
+      type:error.name
+    }); 
+  }
+}
+
+exports.toggleLike = async (req, res) => {
+  const { bookId } = req.params;
+  const userId = req.user._id;
+
+  try {
+    // Check if the user already liked the book
+    const book = await bookModel.findById(bookId);
+    if (!book) return res.status(404).json({ message: "Book not found" });
+
+    const alreadyLiked = book.likes.includes(userId);
+
+    // Atomic updates instead of .save()
+    const updatedBook = alreadyLiked
+      ? await bookModel.findByIdAndUpdate(
+          bookId,
+          { $pull: { likes: userId } }, // remove like
+          { new: true }
+        )
+      : await bookModel.findByIdAndUpdate(
+          bookId,
+          { $addToSet: { likes: userId } }, // add like
+          { new: true }
+        );
+        alreadyLiked? console.log('book disliked'):console.log('book liked'); 
+
+    // ✅ Broadcast real-time like update
+    const io = getIO();
+    io.emit("likesUpdated", {
+      bookId,
+      likesCount: updatedBook.likes.length,
+      isLiked: !alreadyLiked,
+    });
+
+    res.status(200).json({
+      success: true,
+      likesCount: updatedBook.likes.length,
+      isLiked: !alreadyLiked,
+    });
+  } catch (error) {
+    console.error("Error toggling like:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 
 exports.createbook = async function (req, res) {
   try {
@@ -51,7 +119,7 @@ exports.createbook = async function (req, res) {
     });
 
     const savedbook = await newbook.save();
-    return res.status(201).json(savedbook);
+    return res.json(savedbook);
   } catch (error) {
     console.error("Create book error:", error);
     return res.status(500).json({

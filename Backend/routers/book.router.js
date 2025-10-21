@@ -32,5 +32,10 @@ router.get(
   authenticationMiddleware.protectRoute,
   bookController.getbookById
 );
+router.post('/:bookId/like', authenticationMiddleware.protectRoute, 
+  bookController.toggleLike
+); 
+
+router.get('/:bookId/likes', authenticationMiddleware.protectRoute, bookController.getLikes); 
 
 module.exports = router;

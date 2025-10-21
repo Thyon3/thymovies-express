@@ -30,4 +30,5 @@ router.put(
   authenticationMiddleware.protectRoute,
   commentsController.updateYourComment
 );
+router.get('/comment/:parentId/replies', authenticationMiddleware.protectRoute, commentsController.getReplies); 
 module.exports = router;

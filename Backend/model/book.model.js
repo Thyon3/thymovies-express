@@ -33,6 +33,12 @@ const bookSchema = mongoose.Schema(
         ref: "Comment",
       },
     ],
+    likes: [
+      {
+        type:mongoose.Types.ObjectId, 
+        ref: 'User'
+      }
+    ]
   },
   { timestamps: true }
 );

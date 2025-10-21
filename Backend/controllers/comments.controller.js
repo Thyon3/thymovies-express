@@ -2,6 +2,8 @@ const { default: mongoose } = require("mongoose");
 const BookModel = require("../model/book.model");
 const Comment = require("../model/comments.model");
 const UserModel = require("../model/user.model");
+
+
 exports.writeComment = async function (req, res) {
   try {
     // validate the bookId and userId
@@ -37,6 +39,8 @@ exports.writeComment = async function (req, res) {
     await comment.save();
 
     await comment.populate("user", "name profileImage email");
+    await comment.populate("book", "title image storyLine rating storyLine"); 
+    
 
     return res.json(comment);
   } catch (error) {
@@ -46,6 +50,89 @@ exports.writeComment = async function (req, res) {
     });
   }
 };
+
+exports.getReplies = async function (req, res) {
+  try {
+    const parentId = req.params.parentId;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+
+    const parentComment = await Comment.findById(parentId);
+    if (!parentComment) {
+      return res.status(404).json({ message: "Parent comment not found" });
+    }
+
+
+    let replies = await Comment.aggregate([
+      {
+        $match: { parentId: parentComment._id },
+      },
+      { $sort: { createdAt: -1 } },
+      { $skip: skip },
+      { $limit: limit },
+
+ 
+      {
+        $lookup: {
+          from: "users",
+          localField: "user",
+          foreignField: "_id",
+          as: "user",
+        },
+      },
+      {
+        $unwind: {
+          path: "$user",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      {
+        $lookup: {
+          from: "books",
+          localField: "book",
+          foreignField: "_id",
+          as: "book",
+        },
+      },
+      {
+        $unwind: {
+          path: "$book",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      {
+        $addFields: {
+          likesCount: { $size: { $ifNull: ["$likes", []] } },
+        },
+      },
+    ]);
+
+   
+    const totalReplies = await Comment.countDocuments({
+      parentId: parentComment._id,
+    });
+
+   
+    return res.json({
+     
+  
+      page,
+      totalPages: Math.ceil(totalReplies / limit),
+      totalReplies,
+      replies,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message,
+      type: error.name,
+    });
+  }
+};
+
 exports.getComments = async function (req, res) {
   try {
     const bookId = req.params.bookId;
@@ -57,49 +144,61 @@ exports.getComments = async function (req, res) {
     if (!isBook) {
       return res.status(404).json({ message: "Book not found" });
     }
-
-    //  Aggregation: get top-level comments + replies
-    let comments = await Comment.aggregate([
-      {
-        $match: { book: isBook._id, parentId: null },
-      },
-      { $sort: { createdAt: -1 } },
-      { $skip: skip },
-      { $limit: limit },
-      {
-        $lookup: {
-          from: "comments",
-          localField: "_id",
-          foreignField: "parentId",
-          as: "replies",
-        },
-      },
-      {
-        $addFields: {
-          likesCount: { $size: "$likes" },
-          // keep replies intact (don’t reshape here)
-          replies: {
-            $map: {
-              input: "$replies",
-              as: "reply",
-              in: {
-                _id: "$$reply._id",
-                content: "$$reply.content",
-                user: "$$reply.user", // still ObjectId, will populate later
-                likes: "$$reply.likes",
-                createdAt: "$$reply.createdAt",
-              },
-            },
+let comments = await Comment.aggregate([
+  {
+    $match: { book: isBook._id, parentId: null },
+  },
+  { $sort: { createdAt: -1 } },
+  { $skip: skip },
+  { $limit: limit },
+  {
+    $lookup: {
+      from: "comments",
+      localField: "_id",
+      foreignField: "parentId",
+      as: "replies",
+    },
+  },
+  {
+    $lookup: {
+      from: "books", 
+      localField: "book",
+      foreignField: "_id",
+      as: "book",
+    },
+  },
+  {
+    $unwind: {
+      path: "$book",
+      preserveNullAndEmptyArrays: true,
+    },
+  },
+  {
+    $addFields: {
+      likesCount: { $size: "$likes" },
+      replies: {
+        $map: {
+          input: "$replies",
+          as: "reply",
+          in: {
+            _id: "$$reply._id",
+            content: "$$reply.content",
+            user: "$$reply.user",
+            likes: "$$reply.likes",
+            createdAt: "$$reply.createdAt",
           },
         },
       },
-    ]);
+    },
+  },
+]);
 
-    // Populate users for top-level comments
-    await Comment.populate(comments, {
-      path: "user",
-      select: "name profileImage email",
-    });
+// Populate user for top-level comments
+await Comment.populate(comments, {
+  path: "user",
+  select: "name profileImage email",
+});
+
 
     //  Populate users for replies
     for (let comment of comments) {
@@ -168,6 +267,8 @@ exports.likeOrUnlikeComment = async function (req, res) {
       );
       likedByCurrentUser = true;
     }
+
+    console.log('comment liked or disliked'); 
 
     return res.json({
       likesCount: updatedComment.likes.length,

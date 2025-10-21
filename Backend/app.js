@@ -1,36 +1,35 @@
 const express = require("express");
+const cors = require("cors");
+
+const authenticationRouter = require("./routers/auth.router");
+const bookRouter = require("./routers/book.router");
+const commentsRouter = require("./routers/comments.router");
+const messageRouter = require("./routers/messages.router");
+const { registerUser } = require("./controllers/auth.controller");
+const userRouter = require('./routers/user.router');
+
 const app = express();
 
-// middleware
-
+// Enable CORS for HTTP requests to match Socket.IO settings
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const dotenv = require("dotenv");
-dotenv.config();
+app.get("/", (req, res) => {
+  res.send("📚 Book Recommendation Mobile App Home");
+});
 
-const cors = require("cors");
-app.use(cors());
-const authenticationRouter = require("./routers/auth.router.js");
-const bookRouter = require("./routers/book.router.js");
-const commentsRouter = require("./routers/comments.router.js");
-const messageRouter = require("./routers/messages.router.js");
-const connectDB = require("./config/db.js");
-
-const port = process.env.PORT || 3000;
-
-// connect to database
-connectDB();
-
-// routes
+// Mount routers with specific paths
 app.use("/api/auth", authenticationRouter);
 app.use("/api/book", bookRouter);
-app.use("/api/", commentsRouter);
-app.use("/api/messages/", messageRouter);
-app.get("/", (req, res) => {
-  res.send("Book Recommendation Mobile App Home");
+app.use("/api/comments", commentsRouter); // Changed from /api/ to /api/comments
+app.use("/api/messages", messageRouter);
+app.use('/api/user', userRouter);
+
+// Global error handler to catch and log errors
+app.use((err, req, res, next) => {
+  console.error("Error:", err.stack);
+  res.status(500).json({ error: "Internal Server Error" });
 });
 
-app.listen(port, () => {
-  console.log(`App is running on http://localhost:${port}`);
-});
+module.exports = app;

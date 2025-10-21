@@ -37,14 +37,14 @@ exports.registerUser = async function (req, res) {
     if (userExists)
       return res.status(400).json({ message: "User name already exists" });
 
-    const profileImage = `https://dicebear.com/7.x/avataaars/svg?seed=${name}`;
+
     // hash the password
     const hashPassword = bcrypt.hashSync(password, 8);
     const newUser = new UserModel({
       name,
       email,
       hashPassword,
-      profileImage,
+
     });
 
     const user = await newUser.save();
