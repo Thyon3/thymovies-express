@@ -118,6 +118,8 @@ exports.verifyToken = async function (req, res, next) {
     });
   }
 };
+
+
 // forgot password
 exports.forgotPassword = async function (req, res) {
   try {
@@ -136,7 +138,7 @@ exports.forgotPassword = async function (req, res) {
     user.resetPasswordOtp = otp;
     user.resetPasswordOtpExpires = Date.now() + 10 * 60 * 1000;
     await user.save();
-
+    console.log("the resetPasswrodOtp is :", user.resetPasswordOtp);
     const response = await emailSender.sendingEmail(
       email,
       "Email to reset your password",
@@ -180,7 +182,7 @@ exports.verifyOtp = async function (req, res, next) {
     await user.save();
     return res.status(200).json({
       message: "the otp has been verified successsfully",
-      userId: user._id,
+      user,
     });
   } catch (error) {
     return res.status(500).json({

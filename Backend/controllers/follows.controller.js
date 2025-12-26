@@ -1,7 +1,7 @@
 
 const followsModel = require('../model/follows.model');
-exports.toggleFollowing = async function (req, res) {
 
+exports.toggleFollowing = async function (req, res) {
     try {
         const followeId = req.user._id;
         const toBeFollowed = req.params.userId;
@@ -45,10 +45,11 @@ exports.toggleFollowing = async function (req, res) {
         });
     }
 }
+// 
 
 exports.getFollowers = async function (req, res) {
     try {
-        const userId = req.params.userId;
+        const userId = req.user._id;
         const followers = await followsModel.find({
             followed: userId
         }).populate("follower", "name profileImage");
@@ -72,30 +73,7 @@ exports.getFollowers = async function (req, res) {
     }
 }
 
-
-exports.areYouFollowing = async function (req, res) {
-    try {
-        const userId = req.user._id;
-        const followedId = req.params.userId;
-
-        const relation = await followsModel.find({
-            follwer: userId,
-            followed: followedId
-        });
-        if (relation) {
-            return res.json(true);
-        } else {
-            return res.json(false);
-        }
-
-    } catch (error) {
-        return res.status(500).json({
-            message: error.message,
-            type: error.name
-        });
-    }
-}
-
+// Number of users hte user is following 
 exports.getFollowing = async function (req, res) {
     try {
 
@@ -116,6 +94,30 @@ exports.getFollowing = async function (req, res) {
             following,
             followingCount
         });
+    } catch (error) {
+        return res.status(500).json({
+            message: error.message,
+            type: error.name
+        });
+    }
+}
+
+// following status 
+exports.areYouFollowing = async function (req, res) {
+    try {
+        const userId = req.user._id;
+        const followedId = req.params.userId;
+
+        const relation = await followsModel.find({
+            follwer: userId,
+            followed: followedId
+        });
+        if (relation) {
+            return res.json(true);
+        } else {
+            return res.json(false);
+        }
+
     } catch (error) {
         return res.status(500).json({
             message: error.message,

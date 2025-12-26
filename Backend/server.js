@@ -26,6 +26,6 @@ init(server);
 server.listen(port,  async ()  => {
    await connectDB(); 
   console.log(`✅ Server running on http://localhost:${port}`);
-}).on('error',()=>{console.error(error); });
+}).on('error',()=>{console.log('something went wrong'); });
 
 module.exports = {io , server};
